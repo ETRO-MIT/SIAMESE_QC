@@ -1,4 +1,4 @@
-# SIAMESE_QC
+# Quality control of anatomical landmark detection in lower-limb radiographs using Siamese similarity-embedding comparisons
 
 <p align="center">
   <a href="https://www.sciencedirect.com/science/article/pii/S0952197626029659"><img src="https://img.shields.io/badge/Paper-2026-B31B1B.svg" alt="Paper"></a>
@@ -8,36 +8,45 @@
 
 
 <p align="center">
-  <img src="assets/siamese_qc.png" alt="siamese_qc" overview figure" style="max-width: px1200; max-height: 400px">
+  <img src="assets/siamese_qc.png" alt="Overview of the Siamese quality control framework" width="800">
 </p>
 
 ## Table of Contents
 
-- [About](#about) 
+- [About](#about)
 - [Citation](#citation)
-- [Tested Environment](#tested-environment)
+- [Environment](#environment)
 - [Repository Structure](#repository-structure)
-- [Installing Dependencies](#installing-dependencies)
+- [Installation](#installation)
 - [Quickstart](#quickstart)
 - [Results](#results)
 - [License](#license)
-- [Contact](#contact) 
+- [Contact](#contact)
 - [Acknowledgements](#acknowledgements)
 - [Disclaimer](#disclaimer)
 
+---
 
 ## About
 
-Automatic landmark detection is increasingly adopted in medical imaging, yet erroneous predictions remain common, requiring expert review. This repository provides a Siamese network-based quality control framework identifies inaccurate landmark detections and estimates the magnitude of their localization errors. 
+Automatic landmark detection is increasingly adopted in medical imaging, yet erroneous predictions remain common,
+requiring expert review. This repository provides a Siamese network-based quality control framework that identifies inaccurate
+landmark detections and estimates the magnitude of their localization errors.
 
-Using a contrastive loss, the network learns a shared embedding space from image-patch pairs sampled near and far from the ground-truth position. During inference, test-patch embeddings are compared to 𝐾 nearest reference embeddings using a similarity metric to determine landmark correctness and estimate distance to the ground-truth position. 
+Using a contrastive loss during training, the network learns a shared embedding space from image-patch pairs sampled 
+near and far from the ground-truth position. During inference, test-patch embeddings are compared to 𝐾 nearest reference 
+embeddings using a similarity metric to determine landmark correctness and estimate distance to the ground-truth position.
 
 This repository provides:
 
-- Inference code for quality control of supplied femoral trochlear notch detections in full-leg radiographs; landmark coordinates must be provided by an [external detector](https://github.com/ETRO-MIT/LowerLimbMalalignment-SGR).
-- Three inference methods: Siamese embedding comparison against a reference library (LoE), direct error regression, and inaccurate-detection classification.
-- Image preprocessing and patch extraction, with outputs including QC scores, review flags, and supported localization-error estimates.
+- Inference code for quality control of supplied femoral trochlear notch detections in full-leg radiographs; landmark
+coordinates must be provided by an [external detector](https://github.com/ETRO-MIT/LowerLimbMalalignment-SGR).
+- Three inference methods: Siamese embedding comparison against a reference library (LoE), direct error regression, and
+inaccurate-detection classification.
+- Image preprocessing and patch extraction, with outputs including QC scores, review flags, and supported
+localization-error estimates.
 
+---
 
 ## Citation
 
@@ -53,22 +62,26 @@ year = {2027},
 issn = {0952-1976},
 doi = {https://doi.org/10.1016/j.engappai.2026.116681},
 url = {https://www.sciencedirect.com/science/article/pii/S0952197626029659},
-author = {Sebastián {Amador Sánchez} and Philippe {Van Overschelde} and Jef Vandemeulebroucke},
+author = {Sebastián {Amador Sánchez} and Philippe {Van Overschelde} and Jef Vandemeulebroucke}
+}
 ```
 
-Project publication: [Quality control of anatomical landmark detection in lower-limb radiographs using Siamese similarity-embedding comparisons](https://www.sciencedirect.com/science/article/pii/S0952197626029659)
+For a detailed description of the methodology and results, refer to the associated project publication: [Quality control of anatomical landmark detection in lower-limb radiographs using Siamese similarity-embedding comparisons](https://www.sciencedirect.com/science/article/pii/S0952197626029659)
 
+---
 
-## Tested Environment
+## Environment
 
-| Component | Version |
-| --- | --- |
-| Operating system | macOS/Linux |
-| Python | >=3.10 |
-| PyTorch | >=2.2 |
-| SimpleITK | >=2.4.0 |
+| Dependency | Package requirement | Version pinned in `requirements.txt` |
+|------------|---------------------|--------------------------------------|
+| Python     | >=3.10              |                                      |
+| PyTorch    | >=2.2               | 2.2.2                                |
+| SimpleITK  | >=2.2               | 2.4.0                                |
 
-For the complete dependency list, see pyproject.toml or requirements.txt.
+The commands below use macOS or Linux shell syntax. See [pyproject.toml](pyproject.toml) for all package requirements 
+and [requirements.txt](requirements.txt) for the pinned inference dependencies.
+
+---
 
 ## Repository Structure
 
@@ -93,29 +106,34 @@ For the complete dependency list, see pyproject.toml or requirements.txt.
 └── requirements.txt
 ```
 
-## Installing Dependencies
+---
 
-Clone the repository and create the test environment:
+## Installation
+### Install the package
+
+Clone the branch and create a virtual environment.
 
 ```bash
-python -m venv .venv
+git clone --branch "(WIP)Demo_mendeley_data" https://github.com/ETRO-MIT/SIAMESE_QC.git
+cd SIAMESE_QC
+python3 -m venv .venv
 source .venv/bin/activate       # Linux/macOS
 ```
-Install the package from the repository root:
+Install the package from the repository root.
 
 ```bash
 python -m pip install -e .
 ```
 
-To install minimum dependencies:
+To use the pinned inference dependency versions, install the package with the constraints file.
 
-```
-python -m pip install --upgrade pip
-pip install -r requirements.txt
+```bash
+python -m pip install -c requirements.txt -e .
 ```
 
-Place the following assets in `weights/` for local inference. Use the following directory structure (filenames are the 
-proposed release names):
+### Download model assets
+Download the assets from the [Hugging Face model repository](https://huggingface.co/samador7/siamese-qc-v1) and place 
+them under `weights/` as shown below.
 
 ```text
 weights/
@@ -134,22 +152,21 @@ weights/
         └── regression.pth
 ```
 
-| Method          | Required assets                                                                    |
-|-----------------|------------------------------------------------------------------------------------|
-| LoE (Euclidean) | `siamese_euclidean_2p5mm.pth` and `loe_euclidean.parquet`                          |
-| Regression      | `regression.pth`                                                                   |
-| Classification  | `classification.pth`; add `classification_calibration.json` for distance estimates |
+| Method          | CLI arguments for model assets                                                                                                                                                                   |
+|-----------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| LoE (Euclidean) | `--weights weights/Siamese/Weights/siamese_euclidean_2p5mm.pth` and `--reference weights/Siamese/Library/loe_euclidean.parquet`                                                                  |
+| Regression      | `--weights weights/Regression/Weights/regression.pth`                                                                                                                                            |
+| Classification  | `--weights weights/Classification/Weights/classification.pth`. For calibrated distance estimates, add `--calibration "weights/Classification/Isotonic weights/classification_calibration.json"`. |
 
-The three checkpoints and supplementary files will be supplied through Hugging Face. Be sure to add each element on the 
-corresponding directory.  
-
+---
 
 ## Quickstart
 
 Before running inference, provide:
 
-- A full-leg radiograph ; the repository does not include radiographs.
-- Landmark coordinates and knee bounding boxes produced by an [external detector](https://github.com/ETRO-MIT/LowerLimbMalalignment-SGR), saved as `detections.csv` in the original image's pixel coordinates.
+- A full-leg radiograph.
+- Landmark coordinates and knee bounding boxes produced by an [external detector](https://github.com/ETRO-MIT/LowerLimbMalalignment-SGR), saved as `detections.csv` in
+the original image's pixel coordinates. Here, `x` is the column, `y` is the row, and `side` identifies the patient's left or right knee. The `id` column is optional.
 
 For example, `detections.csv` should contain:
 
@@ -159,26 +176,30 @@ right_notch,850,2100,650,1850,1100,2350,right
 left_notch,1800,2105,1550,1850,2050,2350,left
 ```
 
-- A compatible regression checkpoint at the path passed to `--weights`. Checkpoints are not included in this code repository.
-
-Run regression inference, replace the example image and checkpoint paths with your files:
+Run regression inference from the repository root. Replace the example paths with your files.
 
 ```bash
-python -m siamese_qc --method regression --weights weights/regression.pth --image full_leg.mha --points detections.csv --intensity-divisor 255 --output outputs/regression.csv
+python -m siamese_qc --method regression \
+  --weights weights/Regression/Weights/regression.pth \
+  --image full_leg.mha --points detections.csv \
+  --intensity-divisor 255 --output outputs/regression.csv
 ```
 
-For raster images or images without calibrated spacing metadata, provide `--spacing SX SY` (in mm/pixel) or `--condyles`
-with the bilateral condylar endpoint coordinates. The output CSV preserves the input rows and adds the QC score and
-decision; `inaccurate=True` means the detection should be flagged for review.
+Set `--intensity-divisor` to `255` for 8-bit intensities or `1` for data already scaled to [0, 1].
+For raster images or images without calibrated spacing metadata, supply `--spacing SX SY` in mm/pixel
+or `--condyles RX1 RY1 RX2 RY2 LX1 LY1 LX2 LY2` with the two condylar endpoints for each knee in source-image pixels.
+
+The output CSV preserves the input columns and row order. The `score` is a distance estimate in millimeters
+for LoE and regression and the probability of an inaccurate detection for classification. When classifier calibration
+is supplied, the output also includes a calibrated distance estimate. An `inaccurate` value of `True` flags a detection for review.
 
 ### Running the demo
 
-[`demo.py`](demo.py) runs quality control on both knees of publicly available case `34_0` of Mendeley dataset. 
+The local `demo.py` script runs quality control on both knees of case `34_0` from the
+[Mendeley dataset](https://data.mendeley.com/datasets/bpvj6xczm2/3).
 
-Download the radiograph from the [Mendeley dataset](https://data.mendeley.com/datasets/bpvj6xczm2/3) and place the original grayscale image at `examples/34_0.png`, or pass its path with `--image`.
-
-Do not resize, crop, mirror, or rotate the image. The demo expects the original 2860 x 6951 pixel image because its
-built-in landmark coordinates and knee regions refer to that image.
+Save the original radiograph as `examples/34_0.png` or pass its location with `--image`.
+Use the original 2860 × 6951 pixel image. Resizing, cropping, mirroring, or rotating it would invalidate the built-in coordinates and knee regions.
 
 The required model assets must already be placed in `weights/`:
 
@@ -194,7 +215,7 @@ python demo.py --help
 python demo.py --method loe --device cpu
 ```
 
-To use a different image or override an asset path:
+To point to a copy of case `34_0` or override a checkpoint path, use the following options.
 
 ```bash
 python demo.py --image /path/to/34_0.png --method loe --device cpu
@@ -208,27 +229,28 @@ The demo estimates spacing from the built-in bilateral condylar coordinates and 
 
 ## Results
 
-The approach was evaluated on full-leg radiographs targeting the femoral trochlear notch, optimized key hyperparameters, and compared via two inference strategies: 
+The study evaluated femoral trochlear notch detections in full-leg radiographs, optimized key hyperparameters,
+and compared two inference strategies.
 
-- A library of embeddings from patches sampled at known distances from the ground truth 
-- Reference embeddings derived from landmark-centered patches. 
+- A library of embeddings from patches sampled at known distances from the ground truth
+- Reference embeddings derived from landmark-centered patches.
 
-The clinical relevance of localization errors was assessed using directional landmark perturbations and a sensitivity analysis of phenotype assignment. 
+The clinical relevance of localization errors was assessed using directional landmark perturbations and a sensitivity
+analysis of phenotype assignment.
 
-The performance of the LoE methodology is illustrated in the figure below. The landmark-detection algorithm achieved high accuracy, with a median Euclidean distance
-error of 1.00 mm (IQR: 0.73–1.32 mm).
+The performance of the LoE methodology is illustrated in the figure below. The landmark-detection algorithm achieved
+high accuracy, with a median Euclidean distance error of 1.00 mm (IQR: 0.73–1.32 mm).
 
 <figure style="text-align: center;">
-  <img src="assets/Comparrison_of_Euclidean_localization_error.png" alt="comparison_euc_local" overview figure" style="max-width: px1200; max-height: 400px">
-  <figcaption><strong>Figure 1:</strong>Comparison of the Euclidean localization error produced by the landmark detection algorithm (y-axis) with the
+  <img src="assets/Comparrison_of_Euclidean_localization_error.png" alt="Measured Euclidean localization error versus the LoE estimate" width="800">
+  <figcaption><strong>Figure 1:</strong> Comparison of the Euclidean localization error produced by the landmark detection algorithm (y-axis) with the
   distance estimated by the Siamese network using the Library of embeddings (x-axis).</figcaption>
 </figure>
 
-Below figure shows the highest CPAK class-change
-rates on both leg sides. 
+Figure 2 shows the highest CPAK class-change rates for both leg sides.
 
 <figure style="text-align: center;">
-  <img src="assets/cpak_class_change_rate.png" alt="CPAK class-change rate following controlled trochlear-notch displacement" style="max-width: px1200; max-height: 400px;">
+  <img src="assets/cpak_class_change_rate.png" alt="CPAK class-change rate following controlled trochlear-notch displacement" width="800">
   <figcaption><strong>Figure 2:</strong> CPAK class-change rate following controlled displacement of the ground-truth femoral trochlear notch. Medial
   and lateral perturbations produced more class changes than superior and inferior perturbations, with changes exceeding
   10% of cases at 2.0 mm.</figcaption>
@@ -237,7 +259,8 @@ rates on both leg sides.
 
 ## License
 
-The code is released under [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)
+- **Inference code** (`*.py` and related scripts): licensed under the [Apache License 2.0](LICENSE).
+- **Model weights** (`*.pth`): licensed under the [Creative Commons Attribution Non Commercial Share Alike 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 
 
 ## Contact
@@ -253,10 +276,12 @@ The code is released under [Apache License 2.0](https://www.apache.org/licenses/
   <img src="assets/VUB-ETRO_RGB.png" alt="VUB-ETRO Department logo" width="120">
 </p>
 
-The presented job was funded by the Innoviris grant [BHF / 2020-RDIR-6a] of the Brussels-Capital Region, as part of the project ANTICIPATE on Augmented Intelligence in Orthopaedics Treatments. All authors approved the version of the manuscript to be published.
+This work was funded by the Innoviris grant [BHF / 2020-RDIR-6a] of the Brussels-Capital Region, as part of the
+project ANTICIPATE on Augmented Intelligence in Orthopaedics Treatments. All authors approved the version of the
+manuscript to be published.
 
 
 ## Disclaimer
-
+⚠️
 - Active maintenance of this repository is not guaranteed.
-- The provided models/code are intended for research purposes only and have not been validated for clinical or commercial use.
+- The provided models/code are intended for **research purposes** only and have not been validated for clinical or commercial use.
