@@ -223,9 +223,52 @@ python demo.py --method regression --weights /path/to/regression.pth --device cp
 python demo.py --method classification --weights /path/to/classification.pth --device cpu
 ```
 
-For classification, optional calibration can be supplied with `--calibration /path/to/classification_calibration.json`.
-The demo estimates spacing from the built-in bilateral condylar coordinates and writes the knee results to
-`outputs/demo.csv` by default. Use `--output /path/to/results.csv` to choose another output file.
+By default, the demo writes one CSV per run. The filename includes the method and a UTC timestamp, for example 
+`outputs/demo_loe_20261207T173045.csv`. Runs with the same method and timestamp get a numeric suffix
+such as `_2`. Use `--output /path/to/results.csv` to write to an exact path. An explicit path replaces an existing
+file at that location.
+
+#### Optional classification calibration
+
+Use the calibration JSON from the same Hugging Face release as the classifier checkpoint. Quote the path because
+the directory name contains a space.
+
+```bash
+python demo.py --method classification --device cpu --calibration "weights/Classification/Isotonic weights/classification_calibration.json"
+```
+
+The JSON contains 10 fitted isotonic mappings from the classifier logit to an estimated localization error in
+millimeters. With calibration, the CSV adds `distance_mm` (the mean of the 10 estimates) and `distance_std_mm`
+(the population standard deviation across them). The classification probability and `inaccurate` flag are the
+same with or without calibration.
+
+#### Expected demo results
+
+With the released assets on CPU, case `34_0` gives the following scores, rounded to four decimal places.
+
+| Method         | Score unit  | Right knee (`34_0_k5`) | Left knee (`34_0_k6`) |
+|----------------|-------------|-----------------------:|----------------------:|
+| LoE            | mm          |                 0.6969 |                0.7119 |
+| Regression     | mm          |                 0.8360 |                0.7456 |
+| Classification | Probability |                 0.0152 |                0.0163 |
+
+The demo estimates a spacing of about `0.155419 mm/pixel` from the bilateral condylar coordinates. All six
+predictions report `inaccurate=False`. With the calibration JSON, the classification demo also estimates a distance of 
+1.410 mm (SD 0.077 mm) for the right knee and 1.426 mm (SD 0.055 mm) for the left knee.
+
+#### Visualize the demo
+
+Run the Library of Embeddings (LoE) model on CPU with the overlay enabled.
+
+```bash
+python demo.py --method loe --device cpu --plot
+```
+
+The overlay below shows the two knee crops from case `34_0`. Each cross marks the supplied trochlear-notch
+point. LoE estimates a distance of **0.6969 mm** for the right knee and **0.7119 mm** for the left knee.
+Both report `inaccurate=False`. The neighbor distance SD describes the spread of distances among the
+retrieved reference examples. The `--plot` flag saves an `_overlay.png` file beside the CSV. For classification with 
+calibration enabled, the overlay also shows the mean distance and the standard deviation across calibration mappings.
 
 ## Results
 

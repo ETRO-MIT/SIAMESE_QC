@@ -8,6 +8,8 @@ See README.md for model asset installation. Run: python demo.py --help
 
 import argparse
 import csv
+from datetime import datetime, timezone
+from itertools import count
 from pathlib import Path
 
 
@@ -37,6 +39,74 @@ GROUND_TRUTH = {
 KNEE_BOXES = [(375, 3224, 1290, 4190), (1758, 3202, 2618, 4196)]
 
 
+def overlay_path(output):
+    return output.with_name(f"{output.stem}_overlay.png")
+
+
+def open_results_csv(output, method, plot):
+    if output is not None:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        return output, output.open("w", newline="")
+
+    directory = ROOT / "outputs"
+    directory.mkdir(parents=True, exist_ok=True)
+    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
+    stem = f"demo_{method}_{timestamp}"
+    for run in count(1):
+        suffix = "" if run == 1 else f"_{run}"
+        output = directory / f"{stem}{suffix}.csv"
+        if plot and overlay_path(output).exists():
+            continue
+        try:
+            return output, output.open("x", newline="")
+        except FileExistsError:
+            continue
+
+
+def save_overlay(image, records, stream):
+    import SimpleITK as sitk
+    from PIL import Image, ImageDraw
+
+    source = sitk.GetArrayViewFromImage(image)
+    panel_width, panel_height = 360, 390
+    gap, header, footer = 16, 54, 46
+    canvas = Image.new("RGB", (2 * panel_width + 3 * gap, header + panel_height + footer), "#101820")
+    draw = ImageDraw.Draw(canvas)
+
+    for index, (row, box) in enumerate(zip(records, KNEE_BOXES)):
+        x1, y1, x2, y2 = box
+        pixels = source[y1:y2, x1:x2].clip(0, 255).astype("uint8")
+        crop = Image.fromarray(pixels)
+        crop.thumbnail((panel_width, panel_height))
+        panel_x = gap + index * (panel_width + gap)
+        crop_x = panel_x + (panel_width - crop.width) // 2
+        crop_y = header + (panel_height - crop.height) // 2
+        canvas.paste(crop, (crop_x, crop_y))
+
+        x = crop_x + (row["x"] - x1 + 0.5) * crop.width / (x2 - x1) - 0.5
+        y = crop_y + (row["y"] - y1 + 0.5) * crop.height / (y2 - y1) - 0.5
+        draw.line((x - 8, y, x + 8, y), fill="#60f5e1", width=2)
+        draw.line((x, y - 8, x, y + 8), fill="#60f5e1", width=2)
+
+        method = row["method"]
+        score = (f"Probability = {row['score']:.4f}" if method == "classification"
+                 else f"Estimated distance = {row['score']:.4f} mm")
+        draw.text((panel_x, 12), f"{row['side'].title()} knee  |  {row['id']}  |  {method}", fill="white")
+        draw.text((panel_x, 31), f"{score}  |  inaccurate={row['inaccurate']}", fill="white")
+        if "distance_std_mm" in row:
+            distance = row["distance_mm"]
+            spread = row["distance_std_mm"]
+            draw.text((panel_x, header + panel_height + 6),
+                      f"Calibrated distance = {distance:.3f} mm  |  SD = {spread:.3f} mm", fill="white")
+        elif "neighbor_distance_std_mm" in row:
+            spread = row["neighbor_distance_std_mm"]
+            draw.text((panel_x, header + panel_height + 6),
+                      f"Neighbor distance SD = {spread:.3f} mm", fill="white")
+
+    draw.text((gap, canvas.height - 18), "+  Supplied trochlear notch", fill="#60f5e1")
+    canvas.save(stream, format="PNG")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", type=Path, default=ROOT / "examples/34_0.png")
@@ -45,7 +115,9 @@ def main():
     parser.add_argument("--reference", type=Path, default=ROOT / "weights/Siamese/Library/loe_euclidean.parquet")
     parser.add_argument("--calibration", type=Path, help="Optional classification calibration JSON")
     parser.add_argument("--device", default="cpu")
-    parser.add_argument("--output", type=Path, default=ROOT / "outputs/demo.csv")
+    parser.add_argument("--output", type=Path,
+                        help="Exact CSV path (default: outputs/demo_<method>_<UTC timestamp>.csv)")
+    parser.add_argument("--plot", action="store_true", help="Save a knee overlay PNG beside the CSV")
     args = parser.parse_args()
     if not args.image.is_file():
         parser.error(f"Download the original case 34_0 from {DATASET_URL} and place it at "
@@ -103,12 +175,17 @@ def main():
         records.append(row)
         print(f"{row['id']} ({side}): score={row['score']:.4f}, "
               f"inaccurate={row['inaccurate']}")
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    with args.output.open("w", newline="") as stream:
+    output, stream = open_results_csv(args.output, args.method, args.plot)
+    with stream:
         writer = csv.DictWriter(stream, fieldnames=list(records[0]))
         writer.writeheader()
         writer.writerows(records)
-    print(f"Estimated spacing: {spacing[0]:.6f} mm/pixel; results: {args.output}")
+    print(f"Estimated spacing: {spacing[0]:.6f} mm/pixel; results: {output}")
+    if args.plot:
+        plot_path = overlay_path(output)
+        with plot_path.open("wb" if args.output is not None else "xb") as stream:
+            save_overlay(image, records, stream)
+        print(f"Knee overlay: {plot_path}")
     print("Ground-truth candidates demonstrate inference; QC estimates need not be zero.")
 
 
