@@ -2,9 +2,11 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 .venv/
+.idea/
 .DS_Store
 weights/
 outputs/
+examples/
 *.pth
 *.joblib
 *.npz
