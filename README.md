@@ -114,7 +114,7 @@ and [requirements.txt](requirements.txt) for the pinned inference dependencies.
 Clone the branch and create a virtual environment.
 
 ```bash
-git clone --branch "(WIP)Demo_mendeley_data" https://github.com/ETRO-MIT/SIAMESE_QC.git
+git clone https://github.com/ETRO-MIT/SIAMESE_QC.git
 cd SIAMESE_QC
 python3 -m venv .venv
 source .venv/bin/activate       # Linux/macOS
